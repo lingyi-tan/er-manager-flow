@@ -1,28 +1,3 @@
-# Terraform
-# ==============================================================================
-# Ignore the .terraform directory, which contains downloaded providers/modules.
-.terraform/
-
-# Ignore local state files. You should use a remote backend for state storage
-# in any collaborative or production environment.
-*.tfstate
-*.tfstate.*
-
-# Ignore crash log files
-crash.log
-
-# Ignore variable definition files. Use a .tfvars.example file to provide a
-# template for developers, but keep the actual values out of version control.
-*.tfvars
-*.tfvars.json
-
-# Ignore override files as they are meant to be used locally.
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-
-
 # Python & Poetry
 # ==============================================================================
 # Ignore the virtual environment folder created by Poetry or venv.

@@ -16,5 +16,9 @@ terraform {
 }
 
 provider "google" {
-  project = var.project_id
+  project = var.project_id[terraform.workspace]
+}
+
+provider "google-beta" {
+  project = var.project_id[terraform.workspace]
 }

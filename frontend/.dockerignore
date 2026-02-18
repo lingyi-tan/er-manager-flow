@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.DS_Store
+*.md
+.vscode
+Dockerfile
+.dockerignore
+# Remove tsconfig and eslint from here as they are needed for the build/lint steps

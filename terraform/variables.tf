@@ -1,26 +1,42 @@
 variable "project_id" {
   description = "The ID of the Google Cloud project."
-  type        = string
+  type        = map(string)
   default = {
-    prod = "my_production_project_id"
-    test  = "my_development_project_id"
+    dev  = "ikigai-dev-376122"
   }
 }
 
 variable "gcp_location" {
   description = "The GCP location"
   type        = string
-  default     = "CHANGE_ME"
+  default     = "us-central1"
 }
 
-variable "cloud_run_backend_service" {
-  description = "cloud run backend service name."
-  type        = string
-  default     = "CHANGE_ME"
+variable "cloud_run_services_config" {
+  description = "Map of Cloud Run service names and their configuration."
+  type = map(object({
+    sa_name = string
+  }))
+  default = {
+    "ikigai-backend" = {
+      sa_name = "ikigai-backend-sa"
+    },
+    "ikigai-frontend" = {
+      sa_name = "ikigai-frontend-sa"
+    }
+  }
 }
 
-variable "cloud_run_sa_name" {
-  description = "cloud run sa name."
+variable "github_org" {
+  description = "github org"
   type        = string
-  default     = "CHANGE_ME"
+  default     = "cloud-gtm"
+}
+
+variable "github_repos" {
+  description = "github repos"
+  type = list(string)
+  default = [
+    "ikigai-monorepo",
+  ]
 }

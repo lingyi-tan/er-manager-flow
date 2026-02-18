@@ -34,4 +34,13 @@ First, run the development server:
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) with your browser to see the result.
+Open [http://localhost:8080](http://localhost:8080) with your browser to see the result.
+
+
+## Airlock workaround
+To not have internal registry paths in the lock file, run the following commands
+
+```bash
+npm config set registry https://registry.npmjs.org
+npm i --package-lock-only
+```

@@ -3,14 +3,14 @@ output "project_id" {
   value       = data.google_project.project.project_id
 }
 
-output "cloudrun_backend_sa" {
-  description = "Cloud Run backend SA"
-  value       = google_service_account.cloudrun_backend_sa.account_id
+output "cloudrun_sas" {
+  description = "Cloud Run service accounts"
+  value       = { for name, sa in google_service_account.cloudrun_sa : name => sa.email }
 }
 
-output "artifact_repo" {
-  description = "Docker repo"
-  value       = google_artifact_registry_repository.backend_repo.repository_id
+output "artifact_repos" {
+  description = "Artifact Registry repositories"
+  value       = { for name, repo in google_artifact_registry_repository.cloudrun_repo : name => repo.repository_id }
 }
 
 output "region" {

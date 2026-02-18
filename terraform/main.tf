@@ -2,29 +2,32 @@
 # This acts as a validation step. If the project doesn't exist or
 # you don't have permissions to access it, Terraform will return an error.
 data "google_project" "project" {
-  project_id = var.project_id
+  project_id = var.project_id[terraform.workspace]
 }
 
 terraform {
-    backend "gcs" { 
-      bucket  = "terraform-state-folder" # Change this
-      prefix  = "test"
-    }
+  backend "gcs" {
+    bucket = "ikigai-dev-376122-monorepo-terraform-state"
+    prefix = "dev"
+  }
 }
 
 locals {
   default_compute_sa = "${data.google_project.project.number}-compute@developer.gserviceaccount.com"
 }
 
-
-resource "google_service_account" "cloudrun_backend_sa" {
-  account_id   = var.cloud_run_sa_name
+# Service accounts
+resource "google_service_account" "cloudrun_sa" {
+  for_each     = var.cloud_run_services_config
+  account_id   = each.value.sa_name
   create_ignore_already_exists = true
 }
 
-resource "google_artifact_registry_repository" "backend_repo" {
+# Repos
+resource "google_artifact_registry_repository" "cloudrun_repo" {
+  for_each      = var.cloud_run_services_config
   location      = var.gcp_location
-  repository_id = "${var.cloud_run_backend_service}-repo"
+  repository_id = "${each.key}-repo"
   format        = "DOCKER"
 }
 
@@ -59,34 +62,41 @@ resource "google_project_service" "artifact_registry" {
   disable_on_destroy = false
 }
 
-# -------------- PERMISSIONS cloudrun_backend_sa -------------- #
+# -------------- PERMISSIONS cloudrun_sa -------------- #
 
-resource "google_project_iam_member" "backend_sa_logwriter" {
-  project = data.google_project.project.project_id
-  role    = "roles/logging.logWriter"
-  member  = "serviceAccount:${google_service_account.cloudrun_backend_sa.email}"
-}
-
-resource "google_project_iam_member" "backend_sa_artifact_writer" {
-  project = data.google_project.project.project_id
-  role    = "roles/artifactregistry.writer"
-  member  = "serviceAccount:${google_service_account.cloudrun_backend_sa.email}"
+locals {
+  cloudrun_sa_roles = [
+    "roles/logging.logWriter",
+    "roles/artifactregistry.writer",
+    "roles/run.admin",
+    "roles/iam.serviceAccountUser"
+  ]
   
-  depends_on = [google_project_service.artifact_registry]
+  # Flatten service account and roles for a single loop
+  sa_role_pairs = flatten([
+    for sa_name, sa_resource in google_service_account.cloudrun_sa : [
+      for role in local.cloudrun_sa_roles : {
+        sa_name = sa_name
+        email   = sa_resource.email
+        role    = role
+      }
+    ]
+  ])
 }
 
-resource "google_project_iam_member" "backend_sa_run_admin" {
-  project = data.google_project.project.project_id
-  role    = "roles/run.admin"
-  member  = "serviceAccount:${google_service_account.cloudrun_backend_sa.email}"
+resource "google_project_iam_member" "cloudrun_sa_permissions" {
+  for_each = {
+    for pair in local.sa_role_pairs : "${pair.sa_name}-${pair.role}" => pair
+  }
 
-  depends_on = [google_project_service.run]
-}
-
-resource "google_project_iam_member" "backend_sa_service_account_user" {
   project = data.google_project.project.project_id
-  role    = "roles/iam.serviceAccountUser"
-  member  = "serviceAccount:${google_service_account.cloudrun_backend_sa.email}"
+  role    = each.value.role
+  member  = "serviceAccount:${each.value.email}"
+
+  depends_on = [
+    google_project_service.artifact_registry,
+    google_project_service.run
+  ]
 }
 
 # -------------- PERMISSIONS default_compute_sa -------------- #
