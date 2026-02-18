@@ -36,7 +36,7 @@ router = APIRouter(
 async def health_check(
     db: firestore.AsyncClient = Depends(get_firestore_client),
 ) -> dict[str, Any]:
-    logger.info("Health check endpoint accessed")
+    logger.info("Health check endpoint accessed.")
     return {
         "status": "ok",
     }

@@ -1,0 +1,72 @@
+name: Run python linting & tests
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+    paths:
+      - 'ADK-agents/**'
+      - 'REST-backend/**'
+
+jobs:
+  build:
+    name: Python Lint and Test (${{ matrix.folder }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [ADK-agents, REST-backend]
+    
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # This step checks if the current matrix folder actually has changes
+      # If not, it skips the rest of the steps for this specific folder
+      - name: Check for changes in ${{ matrix.folder }}
+        id: check
+        uses: tj-actions/changed-files@v44
+        with:
+          files: ${{ matrix.folder }}/**
+
+      - name: Set up Python 3.12
+        if: steps.check.outputs.any_changed == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        if: steps.check.outputs.any_changed == 'true'
+        run: pip install poetry
+
+      - name: Configure Poetry
+        if: steps.check.outputs.any_changed == 'true'
+        run: poetry config virtualenvs.in-project true
+
+      - name: Cache Poetry virtualenv
+        if: steps.check.outputs.any_changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.folder }}/.venv
+          key: ${{ runner.os }}-poetry-${{ matrix.folder }}-${{ hashFiles(format('{0}/poetry.lock', matrix.folder)) }}
+          restore-keys: |
+            ${{ runner.os }}-poetry-${{ matrix.folder }}-
+
+      - name: Install dependencies
+        if: steps.check.outputs.any_changed == 'true'
+        run: poetry install --with dev
+
+      - name: Run linting
+        if: steps.check.outputs.any_changed == 'true'
+        run: |
+          poetry run ruff check .
+          poetry run ruff format --check .
+
+      - name: Run tests
+        if: steps.check.outputs.any_changed == 'true'
+        run: poetry run pytest
