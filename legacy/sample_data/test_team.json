@@ -1,0 +1,68 @@
+[
+  {
+    "assigned_ce_alias": "tanlingyi",
+    "assigned_ce_email": "tanlingyi@google.com",
+    "assigned_ce_name": "Lingyi Tan",
+    "ce_is_active": "TRUE",
+    "assigned_ce_manager_chain": "eckoch,susara,arnir",
+    "er_name": "ER-1",
+    "opportunity_name": "Oppty 1",
+    "opportunity_amount": 50000,
+    "status": "Assigned"
+  },
+  {
+    "assigned_ce_alias": "amontene",
+    "assigned_ce_email": "amontene@google.com",
+    "assigned_ce_name": "A Montene",
+    "ce_is_active": "TRUE",
+    "assigned_ce_manager_chain": "tanlingyi,eckoch,susara",
+    "er_name": "ER-2",
+    "opportunity_name": "Oppty 2",
+    "opportunity_amount": 75000,
+    "status": "Accepted"
+  },
+  {
+    "assigned_ce_alias": "lkummel",
+    "assigned_ce_email": "lkummel@google.com",
+    "assigned_ce_name": "L Kummel",
+    "ce_is_active": "TRUE",
+    "assigned_ce_manager_chain": "tanlingyi,eckoch,susara",
+    "er_name": "ER-3",
+    "opportunity_name": "Oppty 3",
+    "opportunity_amount": 100000,
+    "status": "Assigned"
+  },
+  {
+    "assigned_ce_alias": "michaelchj",
+    "assigned_ce_email": "michaelchj@google.com",
+    "assigned_ce_name": "Michael Chj",
+    "ce_is_active": "TRUE",
+    "assigned_ce_manager_chain": "tanlingyi,eckoch,susara",
+    "er_name": "ER-4",
+    "opportunity_name": "Oppty 4",
+    "opportunity_amount": 25000,
+    "status": "Completed"
+  },
+  {
+    "assigned_ce_alias": "ruinard",
+    "assigned_ce_email": "ruinard@google.com",
+    "assigned_ce_name": "Ruinard",
+    "ce_is_active": "TRUE",
+    "assigned_ce_manager_chain": "tanlingyi,eckoch,susara",
+    "er_name": "ER-5",
+    "opportunity_name": "Oppty 5",
+    "opportunity_amount": 150000,
+    "status": "Accepted"
+  },
+  {
+    "assigned_ce_alias": "eckoch",
+    "assigned_ce_email": "eckoch@google.com",
+    "assigned_ce_name": "Eckoch",
+    "ce_is_active": "TRUE",
+    "assigned_ce_manager_chain": "susara,arnir",
+    "er_name": "ER-All",
+    "opportunity_name": "Oppty All",
+    "opportunity_amount": 20000,
+    "status": "Assigned"
+  }
+]

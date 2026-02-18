@@ -1,0 +1,543 @@
+<style>
+  /* CSS Variables */
+  :root {
+    --sidebar-width: 260px;
+    --header-height: auto;
+    --border-color: #e2e8f0;
+    --bg-subtle: #f8fafc;
+  }
+
+  /* Base Styles */
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background-color: var(--bg-subtle);
+    color: #475569;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+  }
+
+  /* App Container */
+  .app-container {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-width);
+    background-color: white;
+    border-right: 1px solid var(--border-color);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 100;
+  }
+
+  .sidebar-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .sidebar-nav {
+    padding: 1rem;
+  }
+
+  .nav-section-title {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-bottom: 0.5rem;
+    padding: 0 0.75rem;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #64748b;
+    background: none;
+    border: none;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+  }
+
+  .nav-item:hover {
+    background-color: var(--bg-subtle);
+    color: #0f172a;
+  }
+
+  .nav-item.active {
+    background-color: #eff6ff;
+    color: #2563eb;
+  }
+
+  .sidebar-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border-color);
+    margin-top: auto;
+  }
+
+  /* Main Content */
+  .main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-left: var(--sidebar-width);
+    min-height: 100vh;
+  }
+
+  @media (max-width: 767.98px) {
+    .main-content {
+      margin-left: 0;
+    }
+  }
+
+  .main-header {
+    background-color: white;
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.5rem 2rem;
+  }
+
+  .dashboard-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2rem;
+  }
+
+  /* Metric Cards */
+  .metric-card {
+    background-color: var(--bg-subtle);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .metric-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-bottom: 0.25rem;
+  }
+
+  .metric-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .metric-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+
+  /* Cards */
+  .card {
+    background-color: white;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+  }
+
+  .card-header {
+    background-color: rgba(248, 250, 252, 0.5);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1rem 1.5rem;
+  }
+
+  /* Search Box */
+  .search-box {
+    position: relative;
+  }
+
+  .search-box i {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.875rem;
+  }
+
+  .search-box input {
+    padding-left: 2.25rem;
+    border-color: var(--border-color);
+    border-radius: 0.375rem;
+    font-size: 0.875rem;
+    width: 220px;
+  }
+
+  .search-box input:focus {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  /* Table Styles */
+  .table {
+    font-size: 0.875rem;
+  }
+
+  .table thead th {
+    background-color: var(--bg-subtle);
+    color: #64748b;
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .table tbody tr:hover {
+    background-color: rgba(248, 250, 252, 0.5);
+  }
+
+  /* Status Badges */
+  .status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+  }
+
+  .status-assigned {
+    background-color: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+  }
+
+  .status-accepted {
+    background-color: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+  }
+
+  .status-in-flight {
+    background-color: #eef2ff;
+    color: #4f46e5;
+    border-color: #c7d2fe;
+  }
+
+  .status-completed {
+    background-color: #ecfdf5;
+    color: #059669;
+    border-color: #a7f3d0;
+  }
+
+  /* Health Indicators */
+  .health-indicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .health-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+  }
+
+  .health-on-track .health-dot {
+    background-color: #10b981;
+    box-shadow: 0 0 4px rgba(16, 185, 129, 0.4);
+  }
+
+  .health-risk .health-dot {
+    background-color: #f59e0b;
+    box-shadow: 0 0 4px rgba(245, 158, 11, 0.4);
+  }
+
+  .health-critical .health-dot {
+    background-color: #ef4444;
+    box-shadow: 0 0 4px rgba(239, 68, 68, 0.4);
+  }
+
+  /* Risk Flag Badges */
+  .risk-flag {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    border: 1px solid transparent;
+    margin-right: 0.25rem;
+  }
+
+  .risk-zombie {
+    background-color: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+  }
+
+  .risk-violation {
+    background-color: #fffbeb;
+    color: #d97706;
+    border-color: #fde68a;
+  }
+
+  .risk-stalled {
+    background-color: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+  }
+
+  /* Complexity Indicator */
+  .complexity-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+  }
+
+  .complexity-high {
+    background-color: #a855f7;
+  }
+
+  .complexity-medium {
+    background-color: #3b82f6;
+  }
+
+  .complexity-low {
+    background-color: #cbd5e1;
+  }
+
+  /* Heatmap Cell */
+  .heatmap-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 2rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .heatmap-green {
+    background-color: #d1fae5;
+    color: #047857;
+  }
+
+  .heatmap-yellow {
+    background-color: #fef3c7;
+    color: #b45309;
+  }
+
+  .heatmap-red {
+    background-color: #fee2e2;
+    color: #b91c1c;
+  }
+
+  /* Avatar */
+  .avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .avatar-sm {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.65rem;
+  }
+
+  .avatar-lg {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 0.875rem;
+  }
+
+  /* Assign Button */
+  .btn-assign {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #2563eb;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .btn-assign:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+  }
+
+  /* Drawer Styles */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.2);
+    backdrop-filter: blur(2px);
+    z-index: 200;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .drawer-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .drawer {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 400px;
+    max-width: 100%;
+    background-color: white;
+    box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+    z-index: 210;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border-color);
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+  }
+
+  .drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+
+  .drawer-footer {
+    padding: 1rem;
+    background-color: var(--bg-subtle);
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+  }
+
+  /* Context Card */
+  .context-card {
+    background-color: #eff6ff;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #bfdbfe;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Team Member Card */
+  .team-member-card {
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    background-color: white;
+  }
+
+  .team-member-card:hover:not(.disabled) {
+    border-color: #93c5fd;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+  }
+
+  .team-member-card.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: var(--bg-subtle);
+  }
+
+  /* Date Input Styles */
+  .date-cell {
+    cursor: pointer;
+  }
+
+  .date-cell:hover {
+    text-decoration: underline;
+    color: #2563eb;
+  }
+
+  .date-input {
+    width: 120px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border: 1px solid #93c5fd;
+    border-radius: 0.25rem;
+  }
+
+  .date-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  }
+
+  /* Load Badge */
+  .load-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+  }
+
+  /* Empty State */
+  .empty-state-icon {
+    width: 4rem;
+    height: 4rem;
+    margin: 0 auto;
+    background-color: var(--bg-subtle);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style>

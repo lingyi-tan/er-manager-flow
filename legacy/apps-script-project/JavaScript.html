@@ -1,0 +1,522 @@
+<script>
+  // Global state
+  let dashboardData = {
+    projects: [],
+    team: [],
+    metrics: {},
+    weeks: []
+  };
+
+  let selectedProjectForStaffing = null;
+
+  // Initialize on page load
+  document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+  });
+
+  /**
+   * Load all dashboard data from the server
+   */
+  function loadDashboardData() {
+    showLoading(true);
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        dashboardData = data;
+        renderDashboard();
+        showLoading(false);
+      })
+      .withFailureHandler(function(error) {
+        console.error('Error loading data:', error);
+        showLoading(false);
+        showError('Failed to load data: ' + error.message);
+      })
+      .getDashboardData();
+  }
+
+  /**
+   * Refresh data
+   */
+  function refreshData() {
+    loadDashboardData();
+  }
+
+  /**
+   * Show/hide loading spinner
+   */
+  function showLoading(show) {
+    document.getElementById('loadingSpinner').style.display = show ? 'block' : 'none';
+    document.getElementById('erTableCard').style.display = show ? 'none' : 'block';
+    document.getElementById('heatmapCard').style.display = show ? 'none' : 'block';
+  }
+
+  /**
+   * Show error message
+   */
+  function showError(message) {
+    alert(message);
+  }
+
+  /**
+   * Render the entire dashboard
+   */
+  function renderDashboard() {
+    renderMetrics();
+    renderProjectsTable();
+    renderHeatmap();
+  }
+
+  /**
+   * Render metrics cards
+   */
+  function renderMetrics() {
+    const m = dashboardData.metrics || {};
+
+    document.getElementById('metricInFlight').textContent = m.inFlight || 0;
+    document.getElementById('metricAtRisk').textContent = m.atRisk || 0;
+    document.getElementById('metricCompleted').textContent = m.completed || 0;
+    document.getElementById('metricTotalValue').textContent = formatCurrency(m.totalValue || 0);
+  }
+
+  /**
+   * Render projects table
+   */
+  function renderProjectsTable() {
+    const tbody = document.getElementById('erTableBody');
+    const noDataMsg = document.getElementById('noDataMessage');
+    const projects = getFilteredProjects();
+
+    if (projects.length === 0) {
+      tbody.innerHTML = '';
+      noDataMsg.style.display = 'block';
+      return;
+    }
+
+    noDataMsg.style.display = 'none';
+    tbody.innerHTML = projects.map((project, index) => renderProjectRow(project, index)).join('');
+  }
+
+  /**
+   * Get filtered projects based on search
+   */
+  function getFilteredProjects() {
+    const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+
+    if (!searchQuery) {
+      return dashboardData.projects || [];
+    }
+
+    return (dashboardData.projects || []).filter(p =>
+      (p.opportunity || '').toLowerCase().includes(searchQuery) ||
+      (p.account || '').toLowerCase().includes(searchQuery) ||
+      (p.id || '').toLowerCase().includes(searchQuery)
+    );
+  }
+
+  /**
+   * Render a single project row
+   */
+  function renderProjectRow(project, index) {
+    const statusClass = getStatusClass(project.status);
+    const healthClass = getHealthClass(project.health);
+    const complexityClass = getComplexityClass(project.techComplexity);
+    const riskFlagsHtml = renderRiskFlags(project.riskFlags || []);
+    const assignedToHtml = renderAssignedTo(project);
+    const datesHtml = renderDates(project);
+
+    return `
+      <tr>
+        <td class="text-center text-muted">#${index + 1}</td>
+        <td>
+          <div class="fw-medium text-dark">${escapeHtml(project.opportunity || '-')}</div>
+          <div class="text-muted small mt-1">
+            ${escapeHtml(project.account || '-')} &bull; ${formatCurrency(project.opportunityAmount)}
+          </div>
+        </td>
+        <td>
+          <span class="status-badge ${statusClass}">${escapeHtml(project.status || 'Assigned')}</span>
+        </td>
+        <td>
+          <div class="health-indicator ${healthClass}">
+            <div class="health-dot"></div>
+            <span class="small">${escapeHtml(project.health || 'On Track')}</span>
+          </div>
+        </td>
+        <td>${assignedToHtml}</td>
+        <td>${riskFlagsHtml}</td>
+        <td>${datesHtml}</td>
+        <td class="text-end">
+          <span class="complexity-dot ${complexityClass}"></span>
+          ${escapeHtml(project.techComplexity || 'Medium')}
+        </td>
+      </tr>
+    `;
+  }
+
+  /**
+   * Render assigned to column
+   */
+  function renderAssignedTo(project) {
+    if (project.assignments && project.assignments.length > 0) {
+      const assignment = project.assignments[0];
+      const member = findTeamMember(assignment.userId);
+      const name = member ? member.name : assignment.userId.split('@')[0];
+      const avatar = (name || '?').substring(0, 2).toUpperCase();
+
+      return `
+        <div class="d-flex align-items-center gap-2">
+          <div class="avatar avatar-sm bg-secondary-subtle text-secondary">${avatar}</div>
+          <span class="small">${escapeHtml(name)}</span>
+        </div>
+      `;
+    }
+
+    return `
+      <button class="btn-assign" onclick="openStaffingDrawer('${escapeHtml(project.id)}')">
+        + Assign
+      </button>
+    `;
+  }
+
+  /**
+   * Render dates column with inline editing
+   */
+  function renderDates(project) {
+    const startDate = formatDateShort(project.startDate);
+    const endDate = formatDateShort(project.endDate);
+
+    return `
+      <div class="small">
+        <span class="date-cell" onclick="editDate('${escapeHtml(project.id)}', 'start')" title="Click to edit start date">
+          ${startDate}
+        </span>
+        <span class="text-muted mx-1">-</span>
+        <span class="date-cell" onclick="editDate('${escapeHtml(project.id)}', 'end')" title="Click to edit end date">
+          ${endDate}
+        </span>
+      </div>
+    `;
+  }
+
+  /**
+   * Render risk flags
+   */
+  function renderRiskFlags(flags) {
+    if (!flags || flags.length === 0) {
+      return '<span class="text-muted small">-</span>';
+    }
+
+    return flags.map(flag => {
+      const flagClass = 'risk-' + flag.type;
+      return `<span class="risk-flag ${flagClass}">${escapeHtml(flag.label)}</span>`;
+    }).join('');
+  }
+
+  /**
+   * Render heatmap table
+   */
+  function renderHeatmap() {
+    const team = dashboardData.team || [];
+    const weeks = (dashboardData.weeks || []).map(w => new Date(w));
+
+    // Update header with week columns
+    const thead = document.querySelector('#heatmapTable thead tr');
+    let headerHtml = `
+      <th style="width: 200px;">Team Member</th>
+      <th class="text-center" style="width: 100px;">Current Load</th>
+    `;
+
+    weeks.forEach(week => {
+      const weekLabel = formatWeekLabel(week);
+      headerHtml += `<th class="text-center" style="width: 80px;">${weekLabel}</th>`;
+    });
+
+    thead.innerHTML = headerHtml;
+
+    // Render team rows
+    const tbody = document.getElementById('heatmapTableBody');
+    tbody.innerHTML = team.map(member => renderHeatmapRow(member, weeks)).join('');
+  }
+
+  /**
+   * Render a single heatmap row
+   */
+  function renderHeatmapRow(member, weeks) {
+    const currentLoadClass = getHeatmapClass(member.currentLoad);
+    const avatar = (member.name || member.email || '?').substring(0, 2).toUpperCase();
+
+    let weekCells = weeks.map((week, idx) => {
+      // Simple projection: decrease load by 10% each future week
+      const projectedLoad = Math.max(0, member.currentLoad - (idx * 10));
+      const loadClass = getHeatmapClass(projectedLoad);
+      return `
+        <td class="text-center">
+          <div class="heatmap-cell ${loadClass}">${projectedLoad}%</div>
+        </td>
+      `;
+    }).join('');
+
+    return `
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-3">
+            <div class="avatar avatar-sm bg-secondary-subtle text-secondary">${avatar}</div>
+            <div>
+              <div class="fw-medium text-dark small">${escapeHtml(member.name || member.email)}</div>
+              <div class="text-muted small">${escapeHtml(member.role || 'Engineer')}</div>
+            </div>
+          </div>
+        </td>
+        <td class="text-center">
+          <div class="heatmap-cell ${currentLoadClass}">${member.currentLoad}%</div>
+        </td>
+        ${weekCells}
+      </tr>
+    `;
+  }
+
+  /**
+   * Filter projects by search input
+   */
+  function filterProjects() {
+    renderProjectsTable();
+  }
+
+  /**
+   * Edit date inline
+   */
+  function editDate(erId, dateType) {
+    const project = dashboardData.projects.find(p => p.id === erId);
+    if (!project) return;
+
+    const currentDate = dateType === 'start' ? project.startDate : project.endDate;
+    const currentValue = currentDate ? new Date(currentDate).toISOString().split('T')[0] : '';
+
+    const newDate = prompt(
+      `Enter new ${dateType} date (YYYY-MM-DD):`,
+      currentValue
+    );
+
+    if (newDate === null) return; // Cancelled
+
+    // Validate date format
+    const parsedDate = new Date(newDate);
+    if (isNaN(parsedDate.getTime())) {
+      alert('Invalid date format. Please use YYYY-MM-DD.');
+      return;
+    }
+
+    // Update dates
+    const startDate = dateType === 'start' ? newDate : (project.startDate || null);
+    const endDate = dateType === 'end' ? newDate : (project.endDate || null);
+
+    // Validate end > start
+    if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
+      alert('End date must be after start date.');
+      return;
+    }
+
+    // Call server to update
+    google.script.run
+      .withSuccessHandler(function(result) {
+        // Refresh data
+        loadDashboardData();
+      })
+      .withFailureHandler(function(error) {
+        alert('Failed to update date: ' + error.message);
+      })
+      .updateProjectDates(erId, startDate, endDate);
+  }
+
+  // --- Staffing Drawer Functions ---
+
+  /**
+   * Open staffing drawer for a project
+   */
+  function openStaffingDrawer(erId) {
+    google.script.run
+      .withSuccessHandler(function(data) {
+        selectedProjectForStaffing = data.project;
+        renderStaffingDrawer(data);
+        document.getElementById('drawerBackdrop').classList.add('open');
+        document.getElementById('staffingDrawer').classList.add('open');
+      })
+      .withFailureHandler(function(error) {
+        alert('Failed to load staffing data: ' + error.message);
+      })
+      .getStaffingData(erId);
+  }
+
+  /**
+   * Close staffing drawer
+   */
+  function closeStaffingDrawer() {
+    document.getElementById('drawerBackdrop').classList.remove('open');
+    document.getElementById('staffingDrawer').classList.remove('open');
+    selectedProjectForStaffing = null;
+  }
+
+  /**
+   * Render staffing drawer content
+   */
+  function renderStaffingDrawer(data) {
+    const project = data.project;
+    const team = data.team || [];
+
+    // Update project context
+    document.getElementById('drawerProjectName').textContent = project.opportunity || project.id;
+    document.getElementById('drawerComplexity').textContent = project.techComplexity + ' Complexity';
+    document.getElementById('drawerStartDate').textContent = formatDateShort(data.startDate);
+    document.getElementById('drawerEndDate').textContent = formatDateShort(data.endDate);
+
+    // Render team list sorted by availability
+    const teamListHtml = team.map(member => {
+      const isOverloaded = member.periodLoad > 100;
+      const loadClass = getLoadBadgeClass(member.periodLoad);
+      const avatar = (member.name || member.email || '?').substring(0, 2).toUpperCase();
+
+      return `
+        <div class="team-member-card ${isOverloaded ? 'disabled' : ''}"
+             onclick="${isOverloaded ? '' : `assignMember('${escapeHtml(member.email)}')`}">
+          <div class="avatar avatar-lg bg-secondary-subtle text-secondary">${avatar}</div>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="fw-medium small">${escapeHtml(member.name || member.email)}</div>
+              <span class="load-badge ${loadClass}">${member.periodLoad}% Load</span>
+            </div>
+            <div class="text-muted small">${escapeHtml(member.role || 'Engineer')}</div>
+          </div>
+          ${!isOverloaded ? '<i class="bi bi-plus text-primary"></i>' : ''}
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('teamMembersList').innerHTML = teamListHtml || '<p class="text-muted small">No team members available.</p>';
+  }
+
+  /**
+   * Assign a team member to the selected project
+   */
+  function assignMember(email) {
+    if (!selectedProjectForStaffing) return;
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        closeStaffingDrawer();
+        loadDashboardData();
+      })
+      .withFailureHandler(function(error) {
+        alert('Failed to assign member: ' + error.message);
+      })
+      .assignMember(selectedProjectForStaffing.id, email, 'Owner');
+  }
+
+  // --- Helper Functions ---
+
+  /**
+   * Find team member by email
+   */
+  function findTeamMember(email) {
+    return (dashboardData.team || []).find(m => m.email === email || m.id === email);
+  }
+
+  /**
+   * Get status badge class
+   */
+  function getStatusClass(status) {
+    const map = {
+      'Assigned': 'status-assigned',
+      'Accepted': 'status-accepted',
+      'In Flight': 'status-in-flight',
+      'Completed': 'status-completed'
+    };
+    return map[status] || 'status-assigned';
+  }
+
+  /**
+   * Get health indicator class
+   */
+  function getHealthClass(health) {
+    const map = {
+      'On Track': 'health-on-track',
+      'Risk': 'health-risk',
+      'Critical': 'health-critical'
+    };
+    return map[health] || 'health-on-track';
+  }
+
+  /**
+   * Get complexity dot class
+   */
+  function getComplexityClass(complexity) {
+    const map = {
+      'High': 'complexity-high',
+      'Medium': 'complexity-medium',
+      'Low': 'complexity-low'
+    };
+    return map[complexity] || 'complexity-medium';
+  }
+
+  /**
+   * Get heatmap cell class
+   */
+  function getHeatmapClass(load) {
+    if (load > 100) return 'heatmap-red';
+    if (load >= 80) return 'heatmap-yellow';
+    return 'heatmap-green';
+  }
+
+  /**
+   * Get load badge class
+   */
+  function getLoadBadgeClass(load) {
+    if (load > 100) return 'bg-danger-subtle text-danger';
+    if (load >= 80) return 'bg-warning-subtle text-warning';
+    return 'bg-success-subtle text-success';
+  }
+
+  /**
+   * Format currency for display
+   */
+  function formatCurrency(amount) {
+    if (!amount || isNaN(amount)) return '$0';
+    if (amount >= 1000000) {
+      return '$' + (amount / 1000000).toFixed(1) + 'M';
+    } else if (amount >= 1000) {
+      return '$' + (amount / 1000).toFixed(0) + 'k';
+    }
+    return '$' + amount.toFixed(0);
+  }
+
+  /**
+   * Format date for display (short)
+   */
+  function formatDateShort(dateStr) {
+    if (!dateStr) return '-';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '-';
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[d.getMonth()] + ' ' + d.getDate();
+  }
+
+  /**
+   * Format week label
+   */
+  function formatWeekLabel(date) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[date.getMonth()] + ' ' + date.getDate();
+  }
+
+  /**
+   * Escape HTML to prevent XSS
+   */
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>

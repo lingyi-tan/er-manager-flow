@@ -1,0 +1,120 @@
+{
+  "account_attributes": "Traditional;Apigee GREENFIELD;GWS ...",
+  "account_name": "H&M AB",
+  "account_region": "EMEA",
+  "account_reporting_id": "0014M00001hp2DDQAY",
+  "account_segment": "Select",
+  "account_sub_region": "Nordics",
+  "account_vector_id": "0014M00001hp2DDQAY",
+  "assigned_ce_alias": "vdantas",
+  "assigned_ce_email": "vdantas@google.com",
+  "assigned_ce_manager_chain": "tanlingyi,eckoch,susara,arnir,...",
+  "assigned_ce_name": "Victor Dantas",
+  "ce_is_active": "FALSE",
+  "created_at": "April 11, 2024 at 9:20:24.000 PM UTC+2",
+  "details": "",
+  "engagement_type": "GenAI Customer Prototype/POC",
+  "er_name": "ER-263385",
+  "expert_team": "AI Field Solutions Architects (Global)",
+  "fsa_assets": [
+    {
+      "type": "Scope Document",
+      "url": ""
+    },
+    {
+      "type": "Solution Document",
+      "url": ""
+    },
+    {
+      "type": "Code Repo",
+      "url": ""
+    },
+    {
+      "type": "Slides",
+      "url": ""
+    },
+    {
+      "type": "Demo URL",
+      "url": ""
+    },
+    {
+      "details": [
+        {
+          "type": "Solution Document",
+          "url": ""
+        },
+        {
+          "type": "Code Repo",
+          "url": ""
+        },
+        {
+          "type": "Slides",
+          "url": ""
+        },
+        {
+          "type": "Demo URL",
+          "url": ""
+        }
+      ],
+      "type": "Re-usable asset"
+    },
+    {
+      "additional_details": {
+        "blog_article": "",
+        "github_repo": "",
+        "press_release": "",
+        "type": "Additional_details"
+      }
+    }
+  ],
+  "fsa_end_date": "",
+  "fsa_er_insights": "",
+  "fsa_er_pillar_solution_type": "",
+  "fsa_er_products": [],
+  "fsa_er_retro": "",
+  "fsa_er_tags": [],
+  "fsa_er_usecase": "",
+  "fsa_prod_retro": "",
+  "fsa_start_date": "",
+  "fsa_status": "Discovery",
+  "fsa_weekly_update": [],
+  "genai_classification": "POC",
+  "genai_summary": "H&M wants to co-build a GenAI POC/MVP wi...",
+  "genai_tldr": "H&M GenAI POC/MVP co-build",
+  "gross_revenue_tracking": [
+    {
+      "amount": 50000,
+      "data": "2026-02-13"
+    }
+  ],
+  "opportunity_amount": 250000,
+  "opportunity_name": "Gen AI Analytical Assistant for Customer...",
+  "opportunity_products_summary": "###PRODUCT_NAME##...",
+  "opportunity_stage_name": "04 - Migration/Implementation",
+  "opportunity_vector_id": "0064M00000cmelQQAQ",
+  "other_ers": "###ER_NAME###ER-276968###ER_VECTOR_ID#...",
+  "owner": "<a href=\"https://vector.my.salesforce.com/0054M0000...",
+  "product": "Cloud AI / Vertex AI",
+  "product_group": "AI_ML",
+  "questions": "###QUESTION###Please provide the name of the...",
+  "queue": "NAVIGATE EMEA",
+  "request_end_date": "25568",
+  "request_start_date": "45404",
+  "requestor_alias": "nandrea",
+  "requestor_email": "nandreas@google.com",
+  "requestor_manager_chain": "benjaminwilmot,tedschonbeck,...",
+  "requestor_micro_region": "Sweden",
+  "requestor_name": "Andreas Norén",
+  "requestor_pod": "SE 3 Sel Ret (ehallerstedt)",
+  "requestor_region": "EMEA",
+  "requestor_sub_region": "Nordics",
+  "shared_with": "",
+  "status": "Completed",
+  "vector_id": "aAu4M0000005L5DSAU",
+  "workload_gross_revenue": 50000,
+  "workload_name": "Gen AI Analytical Assistant for Customer Act...",
+  "workload_pillar": "Developer AI Assistance",
+  "workload_progress": "Closed",
+  "workload_solution": "Developer AI Assistance",
+  "workload_vector_id": "aBJ4M0000008rKeWAI"
+}
