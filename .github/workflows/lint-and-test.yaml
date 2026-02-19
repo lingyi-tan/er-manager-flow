@@ -30,7 +30,7 @@ jobs:
       # If not, it skips the rest of the steps for this specific folder
       - name: Check for changes in ${{ matrix.folder }}
         id: check
-        uses: tj-actions/changed-files@v44
+        uses: tj-actions/changed-files@v46
         with:
           files: ${{ matrix.folder }}/**
 
