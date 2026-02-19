@@ -40,12 +40,10 @@ terraform apply
 ```
 
 IMPORTANT, if run terraform init in a new project, the terraform will fail for Cloud Run, because of the container image not being available yet.
-In that case, run Terraform, build the image manually per repo, using the below command with the output from Terraform, then run Terraform again.
+In that case, run Terraform, run the build script per repo, using the below command with the output from Terraform, then run Terraform again.
 
 ```bash
-export IMAGE_PATH="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/${SERVICE}:latest"
-
-gcloud builds submit --tag ${IMAGE_PATH}
+gcloud builds submit --config cloudbuild.yaml .
 ```
 
 ## Proxy

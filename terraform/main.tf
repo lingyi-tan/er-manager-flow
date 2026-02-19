@@ -118,3 +118,15 @@ resource "google_project_iam_member" "compute_sa_logwriter" {
   role    = "roles/logging.logWriter"
   member  = "serviceAccount:${local.default_compute_sa}"
 }
+
+resource "google_project_iam_member" "compute_sa_run_developer" {
+  project = data.google_project.project.project_id
+  role    = "roles/run.developer"
+  member  = "serviceAccount:${local.default_compute_sa}"
+}
+
+resource "google_project_iam_member" "compute_sa_service_acount_user" {
+  project = data.google_project.project.project_id
+  role    = "roles/iam.serviceAccountUser"
+  member  = "serviceAccount:${local.default_compute_sa}"
+}
