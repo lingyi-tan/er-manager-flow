@@ -7,7 +7,9 @@ venv/
 # Ignore Python cache files
 __pycache__/
 *.pyc
+*.pyc
 .ruff_cache
+.pytest_cache
 
 # Ignore environment variables file, which often contains secrets.
 .env

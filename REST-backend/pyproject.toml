@@ -1,28 +1,35 @@
-[tool.poetry]
-name = "REST backend"
+[project]
+name = "rest-backend"
 version = "0.0.1"
-description = ""
-authors = ["Your Name <you@example.com>"]
+description = "REST Backend service for Ikigai Dev"
 readme = "README.md"
-packages = [
-    { include = "src" },
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "python-dotenv>=1.0.1",
+    "pydantic-core>=2.41.5",
+    "google-cloud-firestore>=2.23.0",
+    "uvicorn>=0.41.0",
+    "google-genai>=1.49.0",
+    "cloudevents>=1.11.0",
+    "google-cloud-aiplatform>=1.38.0",
 ]
 
-[tool.poetry.dependencies]
-python = "^3.12"
-fastapi = ">=0.115.0,<0.124.0"
-python-dotenv = "^1.1.1"
-pydantic-core = "^2.41.5"
-google-cloud-firestore = "^2.23.0"
-uvicorn = "^0.41.0"
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^8.4.1"
-pytest-asyncio = "^1.0.0"
-httpx = "^0.28.1"
-ruff = "^0.5.5"
-pytest-mock = "^3.14.1"
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4.1",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.28.1",
+    "ruff>=0.5.5",
+    "pytest-mock>=3.14.1",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

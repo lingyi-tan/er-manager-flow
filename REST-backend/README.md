@@ -4,10 +4,9 @@
 
 ### Configure Your Local Environment
 #### Install Dependencies:
-Use Poetry to install the required packages.
+Use `uv` to install the required packages.
 ```bash
-poetry config virtualenvs.in-project true
-poetry install
+uv sync
 ```
 
 #### Configure gcloud:
@@ -35,7 +34,7 @@ cp .env.example .env
 #### Start the Server:
 This command starts the FastAPI server with auto-reloading.
 ```bash
-poetry run uvicorn src.main:app --reload
+uv run uvicorn src.main:app --reload
 ```
 The server will be available at `http://127.0.0.1:8000`.
 
@@ -53,24 +52,24 @@ This project uses `ruff` for linting and formatting.
 
 -   **Check for linting errors**:
     ```bash
-    poetry run ruff check src
+    uv run ruff check src
     ```
 -   **Check for formatting errors**:
     ```bash
-    poetry run ruff format --check src
+    uv run ruff format --check src
     ```
 -   **Fix import sorting errors**:
     ```bash
-    poetry run ruff check --select I --fix
+    uv run ruff check --select I --fix
     ```
 -   **Oneliner to fix all the things**:
     ```bash
-    poetry run ruff check src --fix && poetry run ruff format src && poetry run ruff check --select I --fix
+    uv run ruff check src --fix && uv run ruff format src && uv run ruff check --select I --fix
     ```
 
 #### Run Tests:
 ```bash
-poetry run pytest
+uv run pytest
 ```
 
 ## Project Patterns
@@ -123,3 +122,21 @@ The `client` fixture in `tests/conftest.py` is configured to clear `dependency_o
 
 #### Typechecking
 A vscode workspace settings file is included in the repo, if you don't use vscode, ensure you use at least typeCheckingMode basic.
+
+## Recent Updates
+
+### Logging
+The application uses the standard Python `logging` library, configured in `src/main.py`. Logs are formatted as:
+`%(asctime)s - %(name)s - %(levelname)s - %(message)s`
+
+### New Features & Optimizations
+- **Manual Search Trigger**: A new endpoint `POST /api/v1/search/trigger` allows manually triggering similarity searches for specific documents. It updates the `last_search_at` timestamp and `similar_documents` field in Firestore.
+- **ER List Optimization**: The `GET /api/v1/ers` endpoint uses Firestore field projection to fetch only necessary fields (`id`, `er_name`, `opportunity_name`, `stage`), significantly improving performance.
+- **Serialization**: A utility module `src/utils/serialization.py` handles parsing of Firestore data, ensuring robust conversion to Python native types.
+
+### Shortcuts (Root Makefile)
+A `Makefile` is available in the project root to streamline common tasks. You can use it from the root directory:
+- `make install`: Install dependencies for both backend and frontend.
+- `make backend`: Run the REST backend.
+- `make frontend`: Run the frontend.
+- `make test`: Run backend tests.
