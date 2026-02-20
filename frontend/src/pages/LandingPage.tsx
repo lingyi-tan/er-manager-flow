@@ -1,7 +1,7 @@
 // src/pages/LandingPage.tsx
 export const LandingPage = () => {
   return (
-    <div className="min-h-[calc(100vh-65px)] flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <section className="text-center px-4">
         <h1 className="text-5xl md:text-7xl font-extrabold text-gray-900 mb-6">
           Find Your <span className="text-blue-600">Ikigai</span>
