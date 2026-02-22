@@ -21,8 +21,8 @@ export function ERProvider({ children }: { children: ReactNode }) {
   const updateERStatusMutation = useUpdateERStatus();
   const reorderERsMutation = useReorderERs();
 
-  // Fall back to mock data while loading or on error
-  const resolvedERs = ers ?? mockERs;
+  // Fall back to mock data while loading, on error, or when API returns empty
+  const resolvedERs = ers && ers.length > 0 ? ers : mockERs;
 
   const updateER = (id: string, updates: Partial<ExpertRequest>) => {
     const body: Record<string, unknown> = {};
