@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ER } from '@/types/er';
+import { ExpertRequest } from '@/types/er';
 import { fetchERDetails } from '@/api/er';
 
 const AssetButton = ({ label, url, colorClass, icon }: { label: string, url?: string, colorClass: string, icon: React.ReactNode }) => {
@@ -24,7 +24,7 @@ import { triggerSearch } from '@/api/search';
 
 export const ERDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const [er, setEr] = useState<ER | null>(null);
+  const [er, setEr] = useState<ExpertRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -134,7 +134,7 @@ export const ERDetail = () => {
                             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Tech Stack</h3>
                             <div className="flex flex-wrap gap-2">
                                 {er.product ? (
-                                    er.product.split(',').map((tech, i) => (
+                                    er.product.split(',').map((tech: string, i: number) => (
                                         <span key={i} className="bg-blue-50 text-blue-700 px-3 py-1 rounded-md text-sm font-medium border border-blue-100">
                                             {tech.trim()}
                                         </span>
@@ -204,7 +204,7 @@ export const ERDetail = () => {
                  </div>
 
                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {relevantProjects.map((match) => (
+                    {relevantProjects.map((match: any) => (
                         <div key={match.id} className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition flex flex-col h-full ring-1 ring-gray-900/5">
                             <div className="mb-4">
                                 <div className="flex justify-between items-start mb-2">
