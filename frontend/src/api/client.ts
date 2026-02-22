@@ -25,7 +25,9 @@ export async function apiFetch<T>(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new ApiError(res.status, body.detail ?? res.statusText);
+    const error = new ApiError(res.status, body.detail ?? res.statusText);
+    console.error(`[API Error] ${options?.method ?? 'GET'} ${path}:`, error.status, error.detail);
+    throw error;
   }
 
   return res.json() as Promise<T>;

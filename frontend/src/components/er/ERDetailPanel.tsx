@@ -14,6 +14,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ExternalLink, AlertCircle, Shield, DollarSign, Plus, X, Pencil, Check, User, Crown } from 'lucide-react';
 import { statusColors, sentimentColors, hygieneColors } from '@/lib/colors';
+import { weeklyUpdateSchema, stakeholderSchema } from '@/schemas/er';
+import { toast } from 'sonner';
 
 interface ERDetailPanelProps {
   er: ExpertRequest | null;
@@ -83,24 +85,38 @@ export function ERDetailPanel({ er, onClose }: ERDetailPanelProps) {
   const removeBlocker = (index: number) => updateER(er.id, { fsa_blockers: blockers.filter((_, i) => i !== index) });
 
   const addStakeholder = () => {
-    if (newStakeholder.name.trim() && newStakeholder.role.trim()) {
-      updateER(er.id, { fsa_stakeholders: [...stakeholders, { ...newStakeholder, link: newStakeholder.link || undefined }] });
-      setNewStakeholder({ name: '', role: '', link: '' });
+    const result = stakeholderSchema.safeParse({
+      name: newStakeholder.name.trim(),
+      role: newStakeholder.role.trim(),
+      link: newStakeholder.link.trim() || undefined,
+    });
+    if (!result.success) {
+      const msg = result.error.errors.map(e => e.message).join(', ');
+      toast.error(`Invalid stakeholder: ${msg}`);
+      return;
     }
+    updateER(er.id, { fsa_stakeholders: [...stakeholders, result.data] });
+    setNewStakeholder({ name: '', role: '', link: '' });
   };
   const removeStakeholder = (index: number) => updateER(er.id, { fsa_stakeholders: stakeholders.filter((_, i) => i !== index) });
 
   const addWeeklyUpdate = () => {
-    if (newUpdate.trim()) {
-      updateER(er.id, {
-        fsa_sentiment: newUpdateSentiment,
-        fsa_weekly_update: [
-          { content: newUpdate.trim(), author: er.assigned_ce_name, date: new Date().toISOString().split('T')[0] },
-          ...er.fsa_weekly_update,
-        ],
-      });
-      setNewUpdate('');
+    const entry = {
+      content: newUpdate.trim(),
+      author: er.assigned_ce_name,
+      date: new Date().toISOString().split('T')[0],
+    };
+    const result = weeklyUpdateSchema.safeParse(entry);
+    if (!result.success) {
+      const msg = result.error.errors.map(e => e.message).join(', ');
+      toast.error(`Invalid update: ${msg}`);
+      return;
     }
+    updateER(er.id, {
+      fsa_sentiment: newUpdateSentiment,
+      fsa_weekly_update: [result.data, ...er.fsa_weekly_update],
+    });
+    setNewUpdate('');
   };
 
   const toggleCollaborator = (member: string) => {

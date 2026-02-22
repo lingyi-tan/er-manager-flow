@@ -10,6 +10,7 @@ import {
   ReorderBody,
 } from '@/api/er';
 import { ER_KEYS } from './useERs';
+import { toast } from 'sonner';
 
 export function useUpdateER() {
   const queryClient = useQueryClient();
@@ -32,6 +33,10 @@ export function useUpdateER() {
       if (context?.previous) {
         queryClient.setQueryData(ER_KEYS.list(), context.previous);
       }
+      toast.error('Failed to update ER');
+    },
+    onSuccess: () => {
+      toast.success('ER updated');
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ER_KEYS.all });
@@ -70,6 +75,10 @@ export function useUpdateERStatus() {
       if (context?.previous) {
         queryClient.setQueryData(ER_KEYS.list(), context.previous);
       }
+      toast.error('Failed to update status');
+    },
+    onSuccess: (_data, { status }) => {
+      toast.success(`Status changed to ${status}`);
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ER_KEYS.all });
@@ -83,6 +92,12 @@ export function useAddWeeklyUpdate() {
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: AddWeeklyUpdateBody }) =>
       apiAddWeeklyUpdate(id, body),
+    onSuccess: () => {
+      toast.success('Weekly update added');
+    },
+    onError: () => {
+      toast.error('Failed to add weekly update');
+    },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ER_KEYS.all });
     },
@@ -94,6 +109,9 @@ export function useReorderERs() {
 
   return useMutation({
     mutationFn: (body: ReorderBody) => apiReorderERs(body),
+    onError: () => {
+      toast.error('Failed to reorder ERs');
+    },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ER_KEYS.all });
     },

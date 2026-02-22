@@ -25,7 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from src.api.v1.health import router as health_router
-from src.api.v1 import ers, search, jobs, events
+from src.api.v1 import ers, search, jobs, events, chat
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -80,3 +80,4 @@ app.include_router(ers.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(jobs.router, prefix="/api/v1")
 app.include_router(events.router, prefix="/api/v1")
+app.include_router(chat.router, prefix="/api/v1")

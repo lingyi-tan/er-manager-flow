@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, createContext, useContext } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { MessageCircle, Send, Paperclip, X, HardDrive } from 'lucide-react';
-import { useERContext } from '@/context/ERContext';
+import { MessageCircle, Send, Paperclip, X, HardDrive, Loader2 } from 'lucide-react';
+import { sendChatMessage } from '@/api/chat';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -43,12 +43,12 @@ export function ChatTrigger() {
 }
 
 export function ChatPanel() {
-  const { ers } = useERContext();
   const { open, setOpen } = useChatPanel();
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: 'Hi! I can help you with information about your Expert Requests. Try asking about at-risk ERs, team workload, or specific customers.' },
   ]);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -56,59 +56,29 @@ export function ChatPanel() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages]);
 
-  const generateResponse = (query: string): string => {
-    const q = query.toLowerCase();
-
-    if (q.includes('risk') || q.includes('blocked')) {
-      const atRisk = ers.filter(er => (er.fsa_sentiment ?? 'neutral') === 'at_risk' || (er.fsa_sentiment ?? 'neutral') === 'negative');
-      if (atRisk.length === 0) return 'No ERs are currently at risk. Everything looks healthy!';
-      return `There are ${atRisk.length} at-risk ERs:\n${atRisk.map(er => {
-        const blockers = er.fsa_blockers ?? [];
-        return `• **${er.id}** (${er.account_name}): ${blockers.length > 0 ? blockers.join(', ') : 'Negative sentiment'}`;
-      }).join('\n')}`;
-    }
-
-    if (q.includes('active') || q.includes('status')) {
-      const active = ers.filter(er => er.fsa_status !== 'Closed' && er.fsa_status !== 'Completed');
-      return `There are ${active.length} active ERs across the team:\n${active.map(er =>
-        `• **${er.id}** - ${er.account_name} (${er.fsa_status}, owner: ${er.assigned_ce_name})`
-      ).join('\n')}`;
-    }
-
-    if (q.includes('pipeline') || q.includes('value')) {
-      const total = ers.reduce((s, er) => s + er.opportunity_amount, 0);
-      const active = ers.filter(er => er.fsa_status !== 'Closed' && er.fsa_status !== 'Completed');
-      const activeVal = active.reduce((s, er) => s + er.opportunity_amount, 0);
-      return `Total pipeline value: **$${(total / 1000).toFixed(0)}K**\nActive pipeline: **$${(activeVal / 1000).toFixed(0)}K** across ${active.length} ERs`;
-    }
-
-    if (q.includes('hygiene')) {
-      const incomplete = ers.filter(er => (er.fsa_hygiene_status ?? 'incomplete') !== 'complete');
-      if (incomplete.length === 0) return 'All ERs have complete hygiene status!';
-      return `${incomplete.length} ERs need hygiene attention:\n${incomplete.map(er =>
-        `• **${er.id}** (${er.account_name}): ${(er.fsa_hygiene_status ?? 'incomplete').replace('_', ' ')}`
-      ).join('\n')}`;
-    }
-
-    const matchingER = ers.find(er =>
-      er.account_name.toLowerCase().includes(q) || er.id.toLowerCase().includes(q)
-    );
-    if (matchingER) {
-      const blockers = matchingER.fsa_blockers ?? [];
-      return `**${matchingER.id} - ${matchingER.account_name}**\nStatus: ${matchingER.fsa_status} | Owner: ${matchingER.assigned_ce_name}\nOpp Value: $${matchingER.opportunity_amount.toLocaleString()} (${matchingER.opportunity_stage_name})\nSentiment: ${matchingER.fsa_sentiment ?? 'neutral'} | Hygiene: ${matchingER.fsa_hygiene_status ?? 'incomplete'}\n${blockers.length > 0 ? `Blockers: ${blockers.join(', ')}` : 'No blockers'}`;
-    }
-
-    return `I can help you with:\n• **At-risk ERs** - ask about risks or blockers\n• **Active status** - current ER overview\n• **Pipeline value** - financial summary\n• **Hygiene** - document completeness\n• **Specific ER** - search by customer name or ID`;
-  };
-
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
     const userMsg = input;
     setMessages(prev => [...prev, { role: 'user', content: userMsg }]);
     setInput('');
-    setTimeout(() => {
-      setMessages(prev => [...prev, { role: 'assistant', content: generateResponse(userMsg) }]);
-    }, 300);
+    setIsLoading(true);
+
+    // Build history from existing messages (exclude the initial greeting)
+    const history = messages
+      .filter((_, i) => i > 0)
+      .map(m => ({ role: m.role, content: m.content }));
+
+    try {
+      const reply = await sendChatMessage(userMsg, history);
+      setMessages(prev => [...prev, { role: 'assistant', content: reply }]);
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: 'Sorry, I was unable to get a response. Please try again.' },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleFileUpload = () => {
@@ -158,6 +128,14 @@ export function ChatPanel() {
             </div>
           </div>
         ))}
+        {isLoading && (
+          <div className="flex justify-start">
+            <div className="bg-muted text-foreground rounded-xl px-3 py-2 text-sm flex items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Thinking...
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Input area */}
@@ -190,9 +168,10 @@ export function ChatPanel() {
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder="Ask about your ERs..."
             className="bg-muted/50 text-sm"
+            disabled={isLoading}
           />
-          <Button size="icon" onClick={handleSend} className="shrink-0 h-10 w-10">
-            <Send className="h-4 w-4" />
+          <Button size="icon" onClick={handleSend} className="shrink-0 h-10 w-10" disabled={isLoading || !input.trim()}>
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
         </div>
       </div>

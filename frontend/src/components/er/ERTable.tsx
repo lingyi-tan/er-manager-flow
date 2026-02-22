@@ -5,8 +5,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { ERDetailPanel } from './ERDetailPanel';
-import { ExternalLink, GripVertical, BarChart3, Table2, Crown, CalendarIcon } from 'lucide-react';
+import { ExternalLink, GripVertical, BarChart3, Table2, Crown, CalendarIcon, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { statusColors, sentimentColors, hygieneColors } from '@/lib/colors';
@@ -19,7 +20,42 @@ export function ERTable() {
   const { ers, updateERStatus, updateER, reorderERs } = useERContext();
   const [selectedERId, setSelectedERId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('table');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [ownerFilter, setOwnerFilter] = useState<string>('all');
   const selectedER = ers.find(er => er.id === selectedERId) ?? null;
+
+  const owners = useMemo(() => {
+    const set = new Set(ers.map(er => er.assigned_ce_name));
+    return Array.from(set).sort();
+  }, [ers]);
+
+  const filteredERs = useMemo(() => {
+    let result = ers;
+    if (statusFilter !== 'all') {
+      result = result.filter(er => er.fsa_status === statusFilter);
+    }
+    if (ownerFilter !== 'all') {
+      result = result.filter(er => er.assigned_ce_name === ownerFilter);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(er =>
+        er.account_name.toLowerCase().includes(q) ||
+        er.id.toLowerCase().includes(q) ||
+        (er.opportunity_name?.toLowerCase().includes(q))
+      );
+    }
+    return result;
+  }, [ers, statusFilter, ownerFilter, searchQuery]);
+
+  const hasFilters = searchQuery || statusFilter !== 'all' || ownerFilter !== 'all';
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setStatusFilter('all');
+    setOwnerFilter('all');
+  };
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return;
@@ -70,24 +106,63 @@ export function ERTable() {
     <div className="flex h-[calc(100vh-8rem)]">
       <div className={`flex-1 overflow-hidden transition-all ${selectedERId ? 'min-w-0' : ''}`}>
         <div className="bg-card rounded-lg border border-border overflow-hidden h-full flex flex-col">
-          {/* Toggle bar */}
-          <div className="flex items-center gap-1 px-3 py-1.5 border-b border-border bg-muted/30">
-            <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="sm" className="h-7 text-xs gap-1.5" onClick={() => setViewMode('table')}>
-              <Table2 className="h-3.5 w-3.5" /> Table
-            </Button>
-            <Button variant={viewMode === 'gantt' ? 'secondary' : 'ghost'} size="sm" className="h-7 text-xs gap-1.5" onClick={() => setViewMode('gantt')}>
-              <BarChart3 className="h-3.5 w-3.5" /> Gantt
-            </Button>
+          {/* Toggle bar + Filters */}
+          <div className="flex items-center gap-2 px-3 py-1.5 border-b border-border bg-muted/30 flex-wrap">
+            <div className="flex items-center gap-1">
+              <Button variant={viewMode === 'table' ? 'secondary' : 'ghost'} size="sm" className="h-7 text-xs gap-1.5" onClick={() => setViewMode('table')}>
+                <Table2 className="h-3.5 w-3.5" /> Table
+              </Button>
+              <Button variant={viewMode === 'gantt' ? 'secondary' : 'ghost'} size="sm" className="h-7 text-xs gap-1.5" onClick={() => setViewMode('gantt')}>
+                <BarChart3 className="h-3.5 w-3.5" /> Gantt
+              </Button>
+            </div>
+            <div className="h-4 w-px bg-border mx-1" />
+            <div className="relative">
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search ERs..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="h-7 text-xs pl-7 w-[180px]"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="h-7 text-xs w-[130px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {ER_STATUSES.map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={ownerFilter} onValueChange={setOwnerFilter}>
+              <SelectTrigger className="h-7 text-xs w-[150px]">
+                <SelectValue placeholder="Owner" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All owners</SelectItem>
+                {owners.map(o => (
+                  <SelectItem key={o} value={o}>{o}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {hasFilters && (
+              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearFilters}>
+                <X className="h-3 w-3" /> Clear
+              </Button>
+            )}
           </div>
 
           <div className="flex-1 overflow-auto">
             {viewMode === 'table' ? (
               <DragDropContext onDragEnd={handleDragEnd}>
-                <TableView ers={ers} selectedERId={selectedERId} setSelectedERId={setSelectedERId} updateER={updateER} updateERStatus={updateERStatus} />
+                <TableView ers={filteredERs} selectedERId={selectedERId} setSelectedERId={setSelectedERId} updateER={updateER} updateERStatus={updateERStatus} />
               </DragDropContext>
             ) : (
               <GanttView
-                ers={ers} selectedERId={selectedERId} setSelectedERId={setSelectedERId}
+                ers={filteredERs} selectedERId={selectedERId} setSelectedERId={setSelectedERId}
                 ganttRange={ganttRange} ganttTotalWidth={ganttTotalWidth}
                 getBarStyle={getBarStyle} todayOffset={todayOffset} DAY_WIDTH={DAY_WIDTH}
               />
