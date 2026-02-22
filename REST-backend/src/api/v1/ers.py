@@ -1,8 +1,16 @@
 import logging
 import os
-from fastapi import APIRouter, Depends, Response, HTTPException
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from google.cloud import firestore
 
+from src.core.models import (
+    AddWeeklyUpdateRequest,
+    ReorderRequest,
+    UpdateERRequest,
+    UpdateStatusRequest,
+)
 from src.utils.firestore import get_firestore_client
 
 router = APIRouter(tags=["ERs"])
@@ -106,3 +114,113 @@ async def get_er_details(
     except Exception as e:
         logger.error(f"Error fetching ER {doc_id}: {e}")
         raise HTTPException(status_code=500, detail="Error fetching ER")
+
+
+@router.get("/ers/full")
+async def list_ers_full(
+    fsa_status: str | None = Query(None),
+    assigned_ce_name: str | None = Query(None),
+    db: firestore.AsyncClient = Depends(get_firestore_client),
+):
+    """List all ERs with full document data (for expert-flow views)."""
+    query = db.collection(COLLECTION_NAME)
+    if fsa_status:
+        query = query.where("fsa_status", "==", fsa_status)
+    if assigned_ce_name:
+        query = query.where("assigned_ce_name", "==", assigned_ce_name)
+
+    results = []
+    async for doc in query.stream():
+        data = doc.to_dict()
+        if "embedding" in data:
+            del data["embedding"]
+        data["id"] = doc.id
+        results.append(data)
+    return results
+
+
+@router.patch("/ers/{doc_id}")
+async def update_er(
+    doc_id: str,
+    body: UpdateERRequest,
+    db: firestore.AsyncClient = Depends(get_firestore_client),
+):
+    """Partial update of app-managed fsa_ fields."""
+    doc_ref = db.collection(COLLECTION_NAME).document(doc_id)
+    doc = await doc_ref.get()
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="ER not found")
+
+    update_data = body.model_dump(exclude_none=True)
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    await doc_ref.update(update_data)
+    updated = await doc_ref.get()
+    data = updated.to_dict()
+    if "embedding" in data:
+        del data["embedding"]
+    data["id"] = updated.id
+    return data
+
+
+@router.patch("/ers/{doc_id}/status")
+async def update_er_status(
+    doc_id: str,
+    body: UpdateStatusRequest,
+    db: firestore.AsyncClient = Depends(get_firestore_client),
+):
+    """Update ER status (Kanban drag-drop)."""
+    doc_ref = db.collection(COLLECTION_NAME).document(doc_id)
+    doc = await doc_ref.get()
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="ER not found")
+
+    update_data: dict = {"fsa_status": body.fsa_status.value}
+    if body.fsa_status in ("Completed", "Closed"):
+        update_data["fsa_end_date"] = date.today().isoformat()
+
+    await doc_ref.update(update_data)
+    updated = await doc_ref.get()
+    data = updated.to_dict()
+    if "embedding" in data:
+        del data["embedding"]
+    data["id"] = updated.id
+    return data
+
+
+@router.post("/ers/{doc_id}/updates")
+async def add_weekly_update(
+    doc_id: str,
+    body: AddWeeklyUpdateRequest,
+    db: firestore.AsyncClient = Depends(get_firestore_client),
+):
+    """Append a weekly update to an ER."""
+    doc_ref = db.collection(COLLECTION_NAME).document(doc_id)
+    doc = await doc_ref.get()
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="ER not found")
+
+    await doc_ref.update(
+        {"fsa_weekly_update": firestore.ArrayUnion([body.model_dump()])}
+    )
+    updated = await doc_ref.get()
+    data = updated.to_dict()
+    if "embedding" in data:
+        del data["embedding"]
+    data["id"] = updated.id
+    return data
+
+
+@router.post("/ers/reorder")
+async def reorder_ers(
+    body: ReorderRequest,
+    db: firestore.AsyncClient = Depends(get_firestore_client),
+):
+    """Batch update sort_order for multiple ERs."""
+    batch = db.batch()
+    for item in body.order:
+        doc_ref = db.collection(COLLECTION_NAME).document(item["id"])
+        batch.update(doc_ref, {"fsa_sort_order": item["fsa_sort_order"]})
+    await batch.commit()
+    return {"status": "ok", "updated": len(body.order)}
