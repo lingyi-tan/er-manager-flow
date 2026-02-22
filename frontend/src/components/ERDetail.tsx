@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ExpertRequest } from '@/types/er';
 import { fetchERDetails } from '@/api/er';
+import { useERContext } from '@/context/ERContext';
 
 const AssetButton = ({ label, url, colorClass, icon }: { label: string, url?: string, colorClass: string, icon: React.ReactNode }) => {
   const Component = url ? 'a' : 'button';
   const props = url ? { href: url, target: "_blank", rel: "noopener noreferrer" } : { disabled: true };
-  
+
   return (
-    <Component 
+    <Component
       {...props}
       className={`flex items-center justify-center gap-2 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg transition text-xs font-medium text-gray-300 ${url ? 'hover:bg-gray-700 cursor-pointer hover:text-white' : 'opacity-40 cursor-not-allowed'}`}
     >
@@ -24,6 +25,7 @@ import { triggerSearch } from '@/api/search';
 
 export const ERDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const { ers } = useERContext();
   const [er, setEr] = useState<ExpertRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,13 +39,19 @@ export const ERDetail = () => {
         const data = await fetchERDetails(id);
         setEr(data);
       } catch (err) {
-        setError('Failed to load ER details');
+        // Fall back to context data (mock or cached)
+        const found = ers.find(e => e.id === id);
+        if (found) {
+          setEr(found);
+        } else {
+          setError('Failed to load ER details');
+        }
       } finally {
         setLoading(false);
       }
     };
     loadER();
-  }, [id]);
+  }, [id, ers]);
 
   if (loading) return <div className="flex justify-center items-center min-h-screen bg-gray-50 text-gray-600">Loading...</div>;
   if (error || !er) return <div className="text-center p-8 text-red-500">{error || 'ER not found'}</div>;
@@ -55,7 +63,6 @@ export const ERDetail = () => {
     setIsSearching(true);
     try {
         await triggerSearch(er.id);
-        // Refresh ER details to get new matches and timestamp
         const updatedEr = await fetchERDetails(er.id);
         setEr(updatedEr);
     } catch (err) {
@@ -76,11 +83,11 @@ export const ERDetail = () => {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 p-8 font-sans">
       <div className="max-w-6xl mx-auto">
-        <button 
-          onClick={() => navigate('/ers')} 
+        <button
+          onClick={() => navigate('/ers')}
           className="mb-6 text-gray-500 hover:text-gray-900 transition flex items-center gap-2 font-medium"
         >
-          ← Back to all ERs
+          &larr; Back to all ERs
         </button>
 
         {/* Main Header Card */}
@@ -175,8 +182,8 @@ export const ERDetail = () => {
                              onClick={handleRunSearch}
                              disabled={isSearching}
                              className={`px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 ${
-                                 isSearching 
-                                 ? 'bg-gray-100 text-gray-400 cursor-wait' 
+                                 isSearching
+                                 ? 'bg-gray-100 text-gray-400 cursor-wait'
                                  : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm hover:shadow'
                              }`}
                          >
@@ -242,7 +249,7 @@ export const ERDetail = () => {
                                     )}
                                 </div>
                             </div>
-                            
+
                             {(match.genai_summary || match.genai_tldr) && (
                                 <p className="text-sm text-gray-600 mb-6 flex-grow">
                                     {match.genai_summary || match.genai_tldr}
@@ -259,28 +266,28 @@ export const ERDetail = () => {
 
                             <div className="mt-auto pt-4 border-t border-gray-100">
                                 <div className="grid grid-cols-2 gap-2">
-                                    <AssetButton 
-                                        label="GitLab" 
-                                        url={match.assets?.['Code Repo']} 
-                                        colorClass="text-orange-500" 
+                                    <AssetButton
+                                        label="GitLab"
+                                        url={match.assets?.['Code Repo']}
+                                        colorClass="text-orange-500"
                                         icon={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />}
                                     />
-                                    <AssetButton 
-                                        label="Scope" 
-                                        url={match.assets?.['Scope Document']} 
+                                    <AssetButton
+                                        label="Scope"
+                                        url={match.assets?.['Scope Document']}
                                         colorClass="text-blue-500"
                                         icon={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />}
                                     />
-                                    <AssetButton 
-                                        label="Arch" 
-                                        url={match.assets?.['Solution Document'] || match.assets?.['Slides']} 
+                                    <AssetButton
+                                        label="Arch"
+                                        url={match.assets?.['Solution Document'] || match.assets?.['Slides']}
                                         colorClass="text-purple-500"
                                         icon={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />}
                                     />
                                      {match.details && match.details.startsWith('http') && (
-                                         <AssetButton 
-                                            label="Link" 
-                                            url={match.details} 
+                                         <AssetButton
+                                            label="Link"
+                                            url={match.details}
                                             colorClass="text-cyan-500"
                                             icon={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />}
                                         />

@@ -1,7 +1,10 @@
 """Seed Firestore with mock expert_requests data for local development."""
 
+import os
 import json
 from google.cloud import firestore
+
+COLLECTION_NAME = os.getenv("FIRESTORE_COLLECTION", "experts_requests")
 
 MOCK_ERS = [
     {
@@ -338,10 +341,12 @@ MOCK_ERS = [
 
 
 def main():
-    db = firestore.Client(project="mama-papa-website", database="(default)")
-    collection = db.collection("expert_requests")
+    project = os.getenv("GOOGLE_CLOUD_PROJECT", "mama-papa-website")
+    database = os.getenv("FIRESTORE_DB_NAME", "(default)")
+    db = firestore.Client(project=project, database=database)
+    collection = db.collection(COLLECTION_NAME)
 
-    print(f"Seeding {len(MOCK_ERS)} documents into expert_requests...")
+    print(f"Seeding {len(MOCK_ERS)} documents into {COLLECTION_NAME} ({project}/{database})...")
 
     for er in MOCK_ERS:
         doc_id = er["er_name"]
